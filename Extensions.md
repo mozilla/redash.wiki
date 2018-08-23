@@ -130,3 +130,9 @@ This will call all available functions in the extensions directory that were exp
 # How Do I Create a New Extension?
 
 Now that we've covered how front-end and back-end extensions are loaded, creating a new extension is quite easy!
+
+## Creating a Backend Extension
+
+## Creating a new Frontend Component
+
+## Modifying Frontend Logic
