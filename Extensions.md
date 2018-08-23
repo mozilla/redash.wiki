@@ -29,7 +29,7 @@ from pkg_resources import iter_entry_points
 extension_return_values = {}
 for entry_point in iter_entry_points('entry.point.group.name'):
     extension = entry_point.load()
-    extension_return_values[entry_point.name] = extension()
+    extension_return_values[entry_point.name] = extension(flask_app)
 ```
 
 Note:
@@ -129,10 +129,24 @@ This will call all available functions in the extensions directory that were exp
 
 # How Do I Create a New Extension?
 
-Now that we've covered how front-end and back-end extensions are loaded, creating a new extension is quite easy!
+Now that we've covered how frontend and backend extensions are loaded, creating a new extension is quite easy!
 
 ## Creating a Backend Extension
 
+Creating a backend extension is as simple as updating `setup.py` in the extensions codebase to point to your extension's entry function.
+
+Here are some tips and notes on creating backend extensions:
+* The extensions run in scope of Redash and have full import access to all Redash modules. (e.g. `from redash import models`)
+* All backend entry functions are passed an instance of a <a href="http://flask.pocoo.org/docs/1.0/api/">Flask app</a> that they can freely modify.
+* It is possible to import a Redash module and monkey-patch it to add new functionality. However, there is a higher risk of losing forward compatibility this way. It is best whenever possible to create an extension point in the core Redash code (i.e. a function that can be called by an extension) to facilitate logical changes that an extension wants to make.
+ 
 ## Creating a new Frontend Component
 
+The extension point for a new frontend component is simply an empty HTML tag for that component.
+
+(e.g. `<datasource-link></datasource-link>`)
+
+
+
 ## Modifying Frontend Logic
+
