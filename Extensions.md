@@ -80,7 +80,7 @@ extension_metadata_dict = {
 
 Now the frontend extension files will be available in the installation directory of the extension library. But we need to move them into a directory where `webpack` can discover them in Redash. So we create a script, `bin/bundle-extensions` which will run as part of the Redash build process to help with this.
 
-We start by creating a directory where the frontend extensions code will live, `client/app/extensions`. We save this directory in an environment variable so it can be referenced from `webpack.config.js`:
+We start by creating a directory where the frontend extensions code will live, `client/app/extensions`. We save this directory's path in an environment variable so it can be referenced from `webpack.config.js`:
 
 ```
 EXTENSIONS_RELATIVE_PATH = os.path.join('client', 'app', 'extensions')
@@ -115,6 +115,17 @@ for entry_point in iter_entry_points('webpack.bundles'):
 ```
 
 We also add an alias in `webpack.config.js` called `%` to reference the `EXTENSIONS_DIRECTORY` environment variable created above.  <link>
+
+Finally, once the build step is complete, extensions will be registered in a similar fashion to the components/services/pages etc. that are registered in `client/app/config/index.js` with this function:
+
+```
+function registerExtensions() {
+  const context = require.context('%', true, /^((?![\\/]test[\\/]).)*\.js$/);
+  registerAll(context);
+}
+```
+
+This will call all available functions in the extensions directory that were exported as default (e.g. `export default function init() {...}`)
 
 # How Do I Create a New Extension?
 
