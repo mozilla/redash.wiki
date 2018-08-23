@@ -77,6 +77,7 @@ extension_metadata_dict = {
 ```
 
 ## Loading Frontend Extensions
+
 ```
 # Make a directory for extensions and set it as an environment variable
 # to be picked up by webpack.
