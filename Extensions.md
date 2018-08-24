@@ -141,9 +141,22 @@ Note that all backend entry functions are passed an instance of a <a href="http:
  
 ## Creating a New Frontend Component
 
-The extension point for a new frontend component is simply an empty HTML tag for that component.
+Creating a frontend extension will similarly require adding an entry point to the `webpack.bundles` group in `setup.py`. `frontend_extensions.py` will also need to be updated with a dict as described in <a href="https://github.com/mozilla/redash/wiki/Extensions#packaging-frontend-extensions">Packaging Frontend Extensions</a> above.
 
-(e.g. `<datasource-link></datasource-link>`)
+To create a new frontend component, you will need an extension point in the main Redash codebase for your extension to hook into. This will simply be an empty HTML tag for that component. e.g.:
+
+`<datasource-link></datasource-link>`
+
+Now your extension code can implement the `datasource-link` component in exactly the same way it would be done in the Redash codebase:
+```
+export default function init(ngModule) {
+  ngModule.component('datasourceLink', {
+    template,
+    controller,
+  });
+}
+```
+
 
 ## General Notes on Extensions:
 * The extensions run in scope of Redash and have full import access to all Redash modules. For example, the following is acceptable code to place in an extension:
