@@ -9,7 +9,7 @@ Backend extensions are created with a mechanism in Python called "<a href="https
 setup(
     name='extension_package_name'
     entry_points={
-        'entry.point.group.name': [
+        'redash.extensions': [
             'entry_point_name = package_name.file_name:entry_function_name',
             ...
         ]
@@ -27,13 +27,13 @@ Once the extensions library is installed in the main repository (e.g. `pip insta
 from pkg_resources import iter_entry_points
 
 extension_return_values = {}
-for entry_point in iter_entry_points('entry.point.group.name'):
+for entry_point in iter_entry_points('redash.extensions'):
     extension = entry_point.load()
     extension_return_values[entry_point.name] = extension(flask_app)
 ```
 
 Note:
-* `entry.point.group.name` is the same as specified in `setup.py`
+* `redash.extensions` is the same as specified in `setup.py`
 * `entry_point.load()` returns the function `entry_function_name` specified in `setup.py`
 * `entry_point.name` comes from the `entry_point_name` specified in `setup.py`
 
@@ -129,24 +129,25 @@ This will call all available functions in the extensions directory that were exp
 
 # How Do I Create a New Extension?
 
-Now that we've covered how frontend and backend extensions are loaded, creating a new extension is quite easy!
+Now that we've covered how frontend and backend extensions work, creating a new extension is quite easy!
 
 ## Creating a Backend Extension
 
-Creating a backend extension is as simple as updating `setup.py` in the extensions codebase to point to your extension's entry function.
+Creating a backend extension is as simple as adding an entry point to the `redash.extensions` group in `setup.py` in the extensions codebase to point to your extension's entry function. Then you can fill in the code for your entry function as you wish.
 
-Here are some tips and notes on creating backend extensions:
-* The extensions run in scope of Redash and have full import access to all Redash modules. (e.g. `from redash import models`)
-* All backend entry functions are passed an instance of a <a href="http://flask.pocoo.org/docs/1.0/api/">Flask app</a> that they can freely modify.
-* It is possible to import a Redash module and monkey-patch it to add new functionality. However, there is a higher risk of losing forward compatibility this way. It is best whenever possible to create an extension point in the core Redash code (i.e. a function that can be called by an extension) to facilitate logical changes that an extension wants to make.
+Note that all backend entry functions are passed an instance of a <a href="http://flask.pocoo.org/docs/1.0/api/">Flask app</a> that they can freely modify. So your entry function will need to receive `app` as a parameter.
+
+<a href="https://github.com/mozilla/redash-stmo/blob/master/src/redash_stmo/health.py#L95">Here is an example</a> of an entry function and its <a href="https://github.com/mozilla/redash-stmo/blob/master/setup.py#L24">entry point</a> in `setup.py`
  
-## Creating a new Frontend Component
+## Creating a New Frontend Component
 
 The extension point for a new frontend component is simply an empty HTML tag for that component.
 
 (e.g. `<datasource-link></datasource-link>`)
 
-
-
-## Modifying Frontend Logic
+## General Notes on Extensions:
+* The extensions run in scope of Redash and have full import access to all Redash modules. For example, the following is acceptable code to place in an extension:
+  * `from redash import models` (Python)
+  * `import { Policy } from '@/services/policy';` (Javascript)
+* It is possible to import a Redash module and monkey-patch it to add new functionality. However, there is a higher risk of losing forward compatibility this way. It is best whenever possible to create an extension point in the core Redash code (i.e. a function that can be called by an extension) to facilitate logical changes that an extension wants to make.
 
