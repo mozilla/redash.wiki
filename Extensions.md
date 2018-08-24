@@ -1,5 +1,5 @@
 # What Are Extensions?
-Extensions are additional features that do not exist in the core Redash implementation but are loaded from a library. In the case of STMO, this library is independently maintained in a <a href="https://github.com/mozilla/redash-stmo">separate repository</a> and <a href="https://pypi.org/project/redash-stmo/">distributed on pypi</a> An extension can have two parts, a front-end consisting of HTML, CSS, and/or Javascript code and a back-end consisting of Python code. These two parts are loaded in different ways.
+Extensions are additional features that do not exist in the core Redash implementation but are loaded from a library. In the case of STMO, this library is independently maintained in a <a href="https://github.com/mozilla/redash-stmo">separate repository</a> and <a href="https://pypi.org/project/redash-stmo/">distributed on pypi</a> An extension can have two parts, a front-end consisting of HTML, CSS, and/or Javascript code and a back-end consisting of Python code. These two parts are packaged and loaded in different ways.
 
 # How Do Backend Extensions Work?
 ## Packaging Backend Extensions
