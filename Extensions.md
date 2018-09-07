@@ -1,5 +1,5 @@
 # What Are Extensions?
-Extensions are additional features that do not exist in the core Redash implementation but are loaded from a library. In the case of STMO, this library is independently maintained in a <a href="https://github.com/mozilla/redash-stmo">separate repository</a> and <a href="https://pypi.org/project/redash-stmo/">distributed on pypi</a> An extension can have two parts, a front-end consisting of HTML, CSS, and/or Javascript code and a back-end consisting of Python code. These two parts are packaged and loaded in different ways.
+Extensions are additional features that do not exist in the core Redash implementation but are loaded from a library. The library can be independently maintained in a separate repository, distributed on <a href="https://pypi.org/">pypi</a>, and installed along with other packages in <a href="https://github.com/getredash/redash/blob/master/requirements.txt">requirements.txt</a> An extension can have two parts, a front-end consisting of HTML, CSS, and/or Javascript code and a back-end consisting of Python code. These two parts are packaged and loaded in different ways.
 
 # How Do Backend Extensions Work?
 ## Packaging Backend Extensions
@@ -21,7 +21,7 @@ setup(
 A full example can be found <a href="https://github.com/mozilla/redash-stmo/blob/master/setup.py#L24">here</a>
 
 ## Loading Backend Extensions
-Once the extensions library is installed in the main repository (e.g. `pip install redash-stmo`), the extensions can then be discovered and loaded as needed like this:
+Once the extensions library is installed in the the Redash process's Python environment (e.g. `pip install redash-stmo`), the extensions can then be discovered and loaded as needed like this:
 
 ```
 from pkg_resources import iter_entry_points
@@ -43,37 +43,27 @@ In Redash, back-end extensions are <a href="https://github.com/mozilla/redash/bl
 
 # How Do Frontend Extensions Work?
 ## Packaging Frontend Extensions
-Frontend extensions are packaged in a similar manner as backend extensions. However, we need to do some additional work for frontend extensions to be available at build time and picked up by <a href="https://webpack.js.org/">`webpack`</a>. 
+Before getting into how frontend extensions are packaged, it’s important to understand at a high level how Redash’s frontend is bundled and built. Redash uses <a href="https://webpack.js.org/">webpack</a>, a tool that minimizes and optimizes code from multiple files into bundles so they can be efficiently loaded and run in the browser. So the ultimate goal when packaging and loading the frontend extensions is to make them available in a directory that webpack will be looking at to bundle.
 
-Since these are non-python files, we need to specify in `setup.py` that we want to include them as "static" files by adding a `package_data` parameter. In this case `get_web_files()` recursively searches for js/html/css files to be included when packaging. 
+Frontend extensions are packaged in a similar manner as backend extensions, using "<a href="https://packaging.python.org/specifications/entry-points/">entry points</a>". However, since we are dealing with non-python files, they are treated as static files when the extension package is installed. The installed static files must then be copied into the directory where webpack will look for them.
 
-Also, instead of placing the `entry_function_name` in `setup.py`, we point to a dict containing information about the directory structure of the frontend files. So now our `setup.py` may look like this:
+To start, we specify in setup.py that we want to include "static" files by adding an `include_package_data` parameter. We also add a line to `MANIFEST.in`: `recursive-include src/redash_stmo *.html *.js *.css`. As one might expect, this specifies that we recursively search for js/html/css files to be included when packaging.
+Also, for extensions that are frontend only, `entry_function_name` is not required in `setup.py`. Instead, `entry_point_name` must match the extension directory’s name. So now our `setup.py` may look like this:
+
 
 ```
 setup(
     name='extension_package_name'
-    package_data={'package_directory': get_web_files()},
+    include_package_data=True,
     entry_points={
         'entry.point.group.name': [
             'entry_point_name = package_name.file_name:entry_function_name',
+            'entry_point_name = package_name.frontend_extension_name,
             ...
         ],
-        'webpack.bundles': [
-            'entry_point_name = package_name.frontend_extensions:extension_metadata_dict',
-            ...
-        ]
     }
     ...
 )
-```
-
-And we need a file called `frontend_extensions.py` with specific keys indicating where the frontend extensions should be loaded from.
-
-```
-extension_metadata_dict = {
-    "extension_directory": "top_level_directory",
-    "frontend_content": "sub_directory_with_web_content"
-}
 ```
 
 ## Loading Frontend Extensions
@@ -93,26 +83,29 @@ if not os.path.exists(EXTENSIONS_DIRECTORY):
 os.environ["EXTENSIONS_DIRECTORY"] = EXTENSIONS_RELATIVE_PATH
 ```
 
-Now we can iterate over the available frontend extensions in a similar fashion as we do for backend extensions and use the information from the `extension_metadata_dict` created above to discover the extensions' files and copy them into our new extensions directory. 
+Now we can iterate over all extensions in a similar fashion as we do for backend extensions. We look for frontend extensions by checking for a `bundle` directory then we copy them into our new extensions directory.
 
 ```
-for entry_point in iter_entry_points('webpack.bundles'):
-       extension_data = entry_point.load()
+for entry_point in iter_entry_points('redash.extensions'):
+    # This is where the frontend code for an extension lives
+    # inside of its package.
+    content_folder_relative = os.path.join(
+        entry_point.name, 'bundle')
+    (root_module, _) = os.path.splitext(entry_point.module_name)
 
-       # This is where the frontend code for an extension lives
-       # inside of its package.
-       content_folder_relative = os.path.join(
-               extension_data['extension_directory'],
-               extension_data['frontend_content'])
-       content_folder = resource_filename(package_directory.__name__, content_folder_relative)
+    if not resource_isdir(root_module, content_folder_relative):
+        continue
 
-       # This is where we place our extensions folder.
-       destination = os.path.join(
-               EXTENSIONS_DIRECTORY,
-               extension_data['extension_directory'])
+    content_folder = resource_filename(root_module, content_folder_relative)
 
-       copy_tree(content_folder, destination)
+    # This is where we place our extensions folder.
+    destination = os.path.join(
+        EXTENSIONS_DIRECTORY,
+        entry_point.name)
+
+    copy_tree(content_folder, destination)
 ```
+
 
 We also add an alias in `webpack.config.js` called `%` to reference the `EXTENSIONS_DIRECTORY` environment variable created above.  <link>
 
